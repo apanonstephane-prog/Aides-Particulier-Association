@@ -311,17 +311,26 @@ Français clair, chaleureux, sans jargon (explique chaque sigle la première foi
 // Parcours exact pour les demandes de formulaires : pas de génération de références.
 export async function claraDirectAnswer(question: string, emit: ToolContext['emit'], previousQuestion = ''): Promise<string | null> {
   const q = norm(question)
-  const context = norm(previousQuestion + ' ' + question)
+  const newTopic = /autre (?:question|sujet|demarche)|changeons de sujet|pour moi|personnellement|mon (?:foyer|logement)|ma famille/.test(q)
+  const personalHousing = /\blogement\b/.test(q) && /personnel|pour moi|mon logement|logement social/.test(q)
+  if (personalHousing && !/\bapl\b|aide au logement/.test(q)) {
+    return 'Pour préparer votre dossier personnel, cherchez-vous à obtenir un logement social ou à financer le loyer de votre logement actuel ? Pour le rendez-vous, préparez la composition de votre foyer, votre situation de logement et vos ressources. La liste des pièces dépend de la démarche. Ne partagez aucun justificatif ici.'
+  }
+  const context = newTopic ? q : norm(previousQuestion + ' ' + question)
   const event = /festival|manifestation culturelle|evenement associatif/.test(context)
-  if (event && /association|benevole/.test(context) && /salle|location/.test(context) && /prepar|demande|financ|pieces|rendez-vous|question|justificatif/.test(q)) {
-    const cost = question.match(/\b(\d+(?:[.,]\d{1,2})?)\s*(?:euros?\b|€)/i)
-    const expense = cost ? 'Reprenez dans le budget le coût annoncé de ' + cost[1] + ' € pour la salle.' : 'Demandez un devis de location et indiquez le montant qui reste à financer.'
+  if (event && /association|benevole/.test(context) && /salle|location/.test(context) && /prepar|demande|financ|pieces|rendez-vous|question|justificatif|budget/.test(q)) {
+    // Conserver les montants tels que saisis. Une demande de subvention peut contenir
+    // plusieurs sommes dont les rôles ne doivent pas être déduits de leur ordre.
+    const amounts = question.match(/\d(?:[\d \u00a0\u202f.,]*\d)?[ \u00a0\u202f]*(?:euros?\b|€)/gi) ?? []
+    const expense = amounts.length
+      ? 'Montants que vous indiquez : ' + amounts.join(' ; ') + '. Dans le budget, distinguez le coût du devis, les financements déjà acquis et la somme que vous sollicitez.'
+      : 'Demandez un devis de location et indiquez le montant qui reste à financer.'
     return 'Pour votre premier échange avec le service associations, préparez une courte présentation du festival (lieu, date, public), le devis de la salle et un budget distinguant recettes prévues, dépenses et somme demandée. ' + expense + '\n\nQuestion à poser : « Notre association prépare un festival. La commune propose-t-elle une salle à tarif associatif ou une aide à la location ? À qui adresser le dossier et avant quelle date ? »\n\nApportez les coordonnées du référent associatif au rendez-vous. Faites confirmer par le service la liste des justificatifs et les conditions applicables. [Trouver un guichet public](/proximite)'
   }
   if (/france services|\bccas\b|guichet|mairie|pres de chez (?:moi|nous)/.test(q)) return 'Trouvez les interlocuteurs publics répertoriés près de chez vous dans [Guichets de proximité](/proximite). Indiquez seulement une commune ou un code postal.'
   if (/echeance|date limite|calendrier|rappel|date de depot/.test(q)) return 'Je ne déduis pas de date de dépôt : vérifiez le calendrier officiel, puis enregistrez la date confirmée dans [Mes échéances](/plan-action). Vous pourrez exporter le calendrier local.'
   const wantsForm = /formulaire|cerfa|lien.*officiel|ou.*demande|ou.*deposer|ou.*telecharger/.test(q)
-  const wantsPieces = /piece[s]? justificative|justificatif|liste.*piece|pieces? type|document[s]? (?:a|necessaire)|checklist/.test(q)
+  const wantsPieces = /\bpieces?\b|justificatif|liste.*piece|pieces? type|document[s]? (?:a|necessaire)|checklist/.test(q)
   if (!wantsForm && !wantsPieces) return null
   const categories: [RegExp, string, string][] = [
     [/associat|subvention|fdva|12156/, 'subvention association', 'association'],
