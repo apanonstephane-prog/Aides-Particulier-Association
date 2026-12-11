@@ -309,8 +309,15 @@ Français clair, chaleureux, sans jargon (explique chaque sigle la première foi
 
 
 // Parcours exact pour les demandes de formulaires : pas de génération de références.
-export async function claraDirectAnswer(question: string, emit: ToolContext['emit']): Promise<string | null> {
+export async function claraDirectAnswer(question: string, emit: ToolContext['emit'], previousQuestion = ''): Promise<string | null> {
   const q = norm(question)
+  const context = norm(previousQuestion + ' ' + question)
+  const event = /festival|manifestation culturelle|evenement associatif/.test(context)
+  if (event && /association|benevole/.test(context) && /salle|location/.test(context) && /prepar|demande|financ|pieces|rendez-vous|question|justificatif/.test(q)) {
+    const cost = question.match(/\b(\d+(?:[.,]\d{1,2})?)\s*(?:euros?\b|€)/i)
+    const expense = cost ? 'Reprenez dans le budget le coût annoncé de ' + cost[1] + ' € pour la salle.' : 'Demandez un devis de location et indiquez le montant qui reste à financer.'
+    return 'Pour votre premier échange avec le service associations, préparez une courte présentation du festival (lieu, date, public), le devis de la salle et un budget distinguant recettes prévues, dépenses et somme demandée. ' + expense + '\n\nQuestion à poser : « Notre association prépare un festival. La commune propose-t-elle une salle à tarif associatif ou une aide à la location ? À qui adresser le dossier et avant quelle date ? »\n\nApportez les coordonnées du référent associatif au rendez-vous. Faites confirmer par le service la liste des justificatifs et les conditions applicables. [Trouver un guichet public](/proximite)'
+  }
   if (/france services|\bccas\b|guichet|mairie|pres de chez (?:moi|nous)/.test(q)) return 'Trouvez les interlocuteurs publics répertoriés près de chez vous dans [Guichets de proximité](/proximite). Indiquez seulement une commune ou un code postal.'
   if (/echeance|date limite|calendrier|rappel|date de depot/.test(q)) return 'Je ne déduis pas de date de dépôt : vérifiez le calendrier officiel, puis enregistrez la date confirmée dans [Mes échéances](/plan-action). Vous pourrez exporter le calendrier local.'
   const wantsForm = /formulaire|cerfa|lien.*officiel|ou.*demande|ou.*deposer|ou.*telecharger/.test(q)
