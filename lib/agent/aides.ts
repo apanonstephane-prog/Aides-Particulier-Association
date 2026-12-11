@@ -313,6 +313,9 @@ export async function claraDirectAnswer(question: string, emit: ToolContext['emi
   const q = norm(question)
   const newTopic = /autre (?:question|sujet|demarche)|changeons de sujet|pour moi|personnellement|mon (?:foyer|logement)|ma famille/.test(q)
   const personalHousing = /\blogement\b/.test(q) && /personnel|pour moi|mon logement|logement social/.test(q)
+  if (/logement social|demande (?:de |d.un )?hlm/i.test(q)) {
+    return 'Pour une demande de logement social, préparez les informations sur les personnes à loger, leurs ressources et les communes souhaitées. Le portail national indique les justificatifs selon votre situation et permet de retrouver un guichet enregistreur : [Demande de logement social](https://www.demande-logement-social.gouv.fr/). Conservez votre numéro de demande après enregistrement.'
+  }
   if (personalHousing && !/\bapl\b|aide au logement/.test(q)) {
     return 'Pour préparer votre dossier personnel, cherchez-vous à obtenir un logement social ou à financer le loyer de votre logement actuel ? Pour le rendez-vous, préparez la composition de votre foyer, votre situation de logement et vos ressources. La liste des pièces dépend de la démarche. Ne partagez aucun justificatif ici.'
   }
